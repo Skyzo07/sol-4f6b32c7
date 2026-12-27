@@ -40,6 +40,10 @@ const PROBE_FROM_ELAPSED = 56;
 const PROBE_NOTIONAL = 200_000_000n; // $200 in micro-USDC
 const MIN_TRADES = 8;
 const MAX_SLIPPAGE_BPS = 300;
+// Exits get a wider cap than entries: a stop or bounce exit refused over a
+// gap leaves the position riding the move it meant to leave, while a refused
+// entry simply waits for the next bar's signal.
+const MAX_EXIT_SLIPPAGE_BPS = 1000;
 
 interface Track {
   closes: (number | null)[]; // latest close per batch seq
@@ -114,7 +118,7 @@ await runBars({
         held >= MAX_HOLD ||
         (close !== null && close !== undefined && t.ema12 !== null && close > t.ema12 && gain > 0);
       if (exit) {
-        orders.push({ side: 'sell', symbol, qty: position.qty, max_slippage_bps: MAX_SLIPPAGE_BPS });
+        orders.push({ side: 'sell', symbol, qty: position.qty, max_slippage_bps: MAX_EXIT_SLIPPAGE_BPS });
         lastExitSeq.set(symbol, state.seq);
         heldSinceSeq.delete(symbol);
         probes.delete(symbol);
